@@ -1,17 +1,28 @@
-?start: value
+start: declaration* value
+declaration: _SET NAME "=" value
 
 ?value: BINARY -> binary
       | STRING -> string
       | array
       | structure
+      | expression
 
 array: "array" "(" [value ("," value)*] ")"
 structure: "struct" "{" [field ("," field)*] "}"
 field: NAME "=" value
+expression: "#[" item+ "]"
+?item: BINARY -> binary
+     | DECIMAL -> decimal
+     | STRING -> string
+     | NAME -> reference
+     | OPERATOR
 
-BINARY: /0[bB][01]+/
+_SET: /set(?![_a-zA-Z0-9])/
+BINARY: /0[bB][01]+(?![_a-zA-Z0-9])/
+DECIMAL: /[0-9]+(?![_a-zA-Z0-9])/
 NAME: /[a-zA-Z][_a-zA-Z0-9]*/
 STRING: /"(?:[^"\\\x00-\x1f]|\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4}))*"/
+OPERATOR.2: "+" | "-" | "*" | "/" | "concat()" | "min()"
 
 %import common.WS
 %ignore WS

@@ -5,7 +5,9 @@ import sys
 from pathlib import Path
 
 from lark import Lark, Transformer, v_args
-from lark.exceptions import UnexpectedInput
+from lark.exceptions import UnexpectedInput, VisitError
+
+from expressions import evaluate
 
 GRAMMAR = Path(__file__).with_name("grammar.lark")
 PARSER = Lark.open(str(GRAMMAR), parser="lalr", maybe_placeholders=False)
@@ -15,9 +17,38 @@ PARSER = Lark.open(str(GRAMMAR), parser="lalr", maybe_placeholders=False)
 class ConfigTransformer(Transformer):
     """Преобразует дерево разбора в значения Python."""
 
+    def __init__(self):
+        """Создаёт таблицу констант для одного документа."""
+        super().__init__()
+        self.constants = {}
+
+    def start(self, *items):
+        """Возвращает итоговое значение после обработки объявлений."""
+        return items[-1]
+
+    def declaration(self, name, value):
+        """Записывает вычисленное значение новой константы."""
+        if name in self.constants:
+            raise ValueError(f"Константа «{name}» уже объявлена.")
+        self.constants[name] = value
+
+    def reference(self, name):
+        """Подставляет значение ранее объявленной константы."""
+        if name not in self.constants:
+            raise ValueError(f"Константа «{name}» не объявлена.")
+        return self.constants[name]
+
+    def expression(self, *items):
+        """Вычисляет значение постфиксного выражения."""
+        return evaluate(items)
+
     def binary(self, token):
         """Переводит двоичный литерал в целое число."""
         return int(token, base=2)
+
+    def decimal(self, token):
+        """Читает десятичный операнд выражения."""
+        return int(token)
 
     def string(self, token):
         """Декодирует строку в двойных кавычках."""
@@ -42,7 +73,7 @@ def main():
     try:
         tree = PARSER.parse(source)
         value = ConfigTransformer().transform(tree)
-        result = json.dumps(value, indent=2)
+        result = json.dumps(value, indent=2, allow_nan=False)
     except UnexpectedInput as error:
         print(
             f"Синтаксическая ошибка в строке {error.line}, "
@@ -50,6 +81,12 @@ def main():
             file=sys.stderr,
         )
         print(error.get_context(source), file=sys.stderr, end="")
+        return 1
+    except VisitError as error:
+        print(f"Ошибка вычисления. {error.orig_exc}", file=sys.stderr)
+        return 1
+    except ValueError as error:
+        print(f"Ошибка преобразования в JSON. {error}", file=sys.stderr)
         return 1
     print(result)
     return 0
