@@ -1,0 +1,17 @@
+?start: value
+
+?value: BINARY -> binary
+      | STRING -> string
+      | array
+      | structure
+
+array: "array" "(" [value ("," value)*] ")"
+structure: "struct" "{" [field ("," field)*] "}"
+field: NAME "=" value
+
+BINARY: /0[bB][01]+/
+NAME: /[a-zA-Z][_a-zA-Z0-9]*/
+STRING: /"(?:[^"\\\x00-\x1f]|\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4}))*"/
+
+%import common.WS
+%ignore WS
