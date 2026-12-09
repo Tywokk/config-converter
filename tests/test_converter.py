@@ -56,6 +56,7 @@ def test_values(source, expected):
         ("#[base 2 /]", 2.5),
         ('#[label "ской" concat()]', "морской"),
         ("#[base 3 min()]", 3),
+        ("#[base 7 min()]", 5),
         ("#[base 2 + 3 *]", 21),
     ],
 )
@@ -84,7 +85,8 @@ def test_constants_in_declarations():
     result = run_config(source)
     assert result.returncode == SUCCESS
     assert result.stderr == ""
-    assert json.loads(result.stdout) == {"rates": [2, 4]}
+    expected = {"rates": [2, 4]}
+    assert json.loads(result.stdout) == expected
 
 
 @pytest.mark.parametrize(
