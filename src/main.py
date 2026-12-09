@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from lark import Lark, Transformer, v_args
-from lark.exceptions import UnexpectedInput, VisitError
+from lark.exceptions import UnexpectedInput, UnexpectedToken, VisitError
 
 from expressions import evaluate
 
@@ -67,6 +67,23 @@ class ConfigTransformer(Transformer):
         return dict(fields)
 
 
+def report_syntax_error(source, error):
+    """Печатает позицию ошибки, включая конец незавершённого ввода."""
+    if isinstance(error, UnexpectedToken) and error.token.type == "$END":
+        line = source.count("\n") + 1
+        column = len(source.rsplit("\n", 1)[-1]) + 1
+        detail = "Неожиданный конец ввода."
+    else:
+        line, column = error.line, error.column
+        detail = error.get_context(source).rstrip("\n")
+
+    print(
+        f"Синтаксическая ошибка в строке {line}, столбце {column}.",
+        file=sys.stderr,
+    )
+    print(detail, file=sys.stderr)
+
+
 def main():
     """Читает стандартный ввод и выводит JSON или сообщение об ошибке."""
     source = sys.stdin.read()
@@ -75,12 +92,7 @@ def main():
         value = ConfigTransformer().transform(tree)
         result = json.dumps(value, indent=2, allow_nan=False)
     except UnexpectedInput as error:
-        print(
-            f"Синтаксическая ошибка в строке {error.line}, "
-            f"столбце {error.column}.",
-            file=sys.stderr,
-        )
-        print(error.get_context(source), file=sys.stderr, end="")
+        report_syntax_error(source, error)
         return 1
     except VisitError as error:
         print(f"Ошибка вычисления. {error.orig_exc}", file=sys.stderr)

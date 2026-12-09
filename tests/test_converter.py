@@ -117,6 +117,15 @@ def test_syntax_error_position():
     assert "строке 2, столбце 3" in result.stderr
 
 
+def test_syntax_error_at_end_of_input():
+    """Указывает конец ввода, когда закрывающая скобка отсутствует."""
+    result = run_config("struct {\n  key = 0b1\n")
+    assert result.returncode == INPUT_ERROR
+    assert result.stdout == ""
+    assert "строке 3, столбце 1" in result.stderr
+    assert "Неожиданный конец ввода" in result.stderr
+
+
 @pytest.mark.parametrize(
     ("source", "message"),
     [
