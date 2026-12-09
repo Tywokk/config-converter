@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.vscode/
+.idea/
+build/
+dist/
+*.egg-info/
+*.zip
+*.tar.gz
